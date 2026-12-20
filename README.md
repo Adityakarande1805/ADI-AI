@@ -1,5 +1,34 @@
 # ADI AI · Windows voice assistant
 
+**v0.3 · Hands-free mode by Aditya Karande**
+
+1. [Download the ZIP](https://github.com/Adityakarande1805/ADI-AI/archive/refs/heads/main.zip) and **Extract All** on Windows 10/11 x64. Install [Python 3.12 or 3.11 x64](https://www.python.org/downloads/windows/) with its launcher.
+2. For conversational answers, double-click **EnableChat.cmd** once. It offers to install Ollama using WinGet and downloads Qwen 2.5 1.5B. If setup fails, open [Ollama](https://ollama.com/download/windows) and retry. Voice commands work independently.
+3. Double-click **Voice.cmd**. Confirm setup. First use creates a .voice Python environment, installs packages and downloads Whisper base.en. Internet is needed for setup. Keep the console open.
+4. Wait for **MIC ON**, speak one English command and pause. Wait until the spoken reply ends before the next command. No Enter key or wake word required. Say **Stop listening** or close the console to exit.
+
+| Try saying | What happens |
+| --- | --- |
+| Open Chrome / Open VS Code / Open Edge | Launches an app installed in a standard location |
+| Open Notepad / Open Calculator / Open Downloads / Open Settings | Opens a Windows app or folder |
+| Volume up / Volume down / Toggle mute | Changes system audio |
+| Play pause / Next track / Previous track | Sends a media key to the active player |
+| Search YouTube for Python tutorials | Confirm or cancel by voice |
+| Search for internships in Pune | Confirm a Google search by voice |
+| Take a note, revise SQL at six | Say confirm to append to ADI-notes.txt in your home folder |
+| Explain overfitting / Give me an example | Optional local chat with follow-up questions |
+| Clear conversation | Clears chat context |
+
+### Privacy and limits
+
+The microphone listens to anyone nearby while MIC ON is displayed, even if minimized. It closes during transcription and replies. Four empty input windows end a session. Recognition errors can trigger supported actions. No audio files are saved. Transcripts appear in the console. Local chat uses Ollama on localhost and recent chat history. Model output is spoken only and cannot execute actions. Confirmed searches go to the selected search provider. The app cannot control arbitrary screens, delete files, send messages or enter passwords.
+
+### Checks
+
+Try two commands without typing, cancel a note, ask a follow-up and say Stop listening. Check microphone release. If input fails, check your Windows default mic and desktop microphone permission. Capture uses 16 kHz mono. Increase input gain for quiet speech. First model loading can take several minutes. Run tests with python -m unittest -v.
+
+## Alternative · Review before running
+
 Version 0.2 is a Windows desktop prototype by Aditya Karande. Python handles commands locally. Windows System.Speech provides English dictation and spoken replies. No API key, Python packages or model downloads required. This release matches a fixed list of commands. It uses speech recognition and fixed actions without an LLM.
 
 ## Start on Windows 10 or 11
