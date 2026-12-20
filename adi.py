@@ -2,7 +2,7 @@
 import os
 from pathlib import Path
 import subprocess
-from concurrent.futures import ThreadPoolExecutor
+from time import monotonic
 import tkinter as tk
 from tkinter import messagebox
 from commands import plan, run
@@ -12,24 +12,23 @@ BG, PANEL, INK, MUTED, MINT = '#09111f', '#142237', '#eef5ff', '#a6b9d4', '#64ef
 
 def speech(mode, reply=''):
     powershell = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
-    result = subprocess.run(
+    return subprocess.Popen(
         [str(powershell), '-NoProfile', '-NonInteractive', '-File',
          str(Path(__file__).with_name('speech.ps1').resolve()), mode],
-        env=dict(os.environ, ADI_REPLY=reply), capture_output=True,
-        encoding='utf-8', errors='replace', timeout=16, check=True,
+        env=dict(os.environ, ADI_REPLY=reply), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        encoding='utf-8', errors='replace',
         creationflags=subprocess.CREATE_NO_WINDOW)
-    return result.stdout.strip()
 
 
 class Assistant:
     def __init__(self, root):
         self.root = root
-        self.pool = ThreadPoolExecutor(max_workers=1)
+        self.job = None
         self.busy = False
         root.title('ADI AI  /  Desktop assistant')
         root.configure(bg=BG, padx=30, pady=24)
         root.minsize(650, 555)
-        self.label('A D I   /   A I                                    DESKTOP     01', MINT, 11)
+        self.label('A D I   /   A I                                    DESKTOP     02', MINT, 11)
         self.label('What can I do for you?', INK, 24)
         self.status = self.label('Ready  •  Microphone off', MUTED, 11)
         self.entry = tk.Entry(root, font=('Segoe UI', 15), bg=PANEL, fg=INK,
@@ -40,6 +39,8 @@ class Assistant:
         row = tk.Frame(root, bg=BG)
         row.pack(fill='x')
         self.button(row, 'Listen once', self.listen, MINT)
+        self.button(row, 'Hey ADI (60s)', lambda: self.listen('wake'))
+        self.button(row, 'Stop', self.stop)
         self.button(row, 'Run command', self.submit)
         self.voice = tk.BooleanVar(value=True)
         tk.Checkbutton(row, text='Speak replies', variable=self.voice, bg=BG,
@@ -57,7 +58,8 @@ class Assistant:
         self.log.pack(fill='both', expand=True, pady=6)
         self.log.tag_config('adi', foreground=MINT)
         self.write('Voice input appears above for review. Press Enter to run.', 'adi')
-        root.bind('<Escape>', lambda _: self.fill(''))
+        root.bind('<Escape>', lambda _: self.stop())
+        root.protocol('WM_DELETE_WINDOW', self.close)
 
     def label(self, text, color, size):
         widget = tk.Label(self.root, text=text, bg=BG, fg=color, font=('Segoe UI', size))
@@ -81,31 +83,64 @@ class Assistant:
             self.entry.insert(0, text)
             self.entry.focus_set()
 
+    def stop(self):
+        job, self.job = self.job, None
+        if job is not None:
+            if job.poll() is None:
+                job.kill()
+            job.communicate()
+        self.busy = False
+        self.entry.configure(state='normal')
+        self.fill('')
+        self.status.configure(text='Ready  •  Microphone off')
+
+    def close(self):
+        self.stop()
+        self.root.destroy()
+
     def audio(self, mode, reply=''):
+        if self.busy:
+            return
+        try:
+            job = speech(mode, reply)
+        except (OSError, KeyError):
+            self.status.configure(text='Voice unavailable. See README for setup.')
+            return
+        self.job = job
         self.busy = True
         self.entry.configure(state='disabled')
-        self.status.configure(text='Listening…' if mode == 'listen' else 'Speaking…')
-        job = self.pool.submit(speech, mode, reply)
+        status = {'wake': 'Mic on  •  Say “Hey ADI”, wait for the chime, then speak  •  Esc stops',
+                  'listen': 'Listening…  •  Esc stops', 'speak': 'Speaking…'}
+        self.status.configure(text=status[mode])
+        deadline = monotonic() + (80 if mode == 'wake' else 16)
 
         def poll():
-            if not job.done():
-                self.root.after(80, poll)
+            if self.job is not job:
                 return
+            if job.poll() is None:
+                if monotonic() >= deadline:
+                    self.stop()
+                    self.status.configure(text='Audio timed out  •  Microphone off')
+                else:
+                    self.root.after(80, poll)
+                return
+            self.job = None
+            transcript = job.communicate()[0].strip()
             self.busy = False
             self.entry.configure(state='normal')
             self.status.configure(text='Ready  •  Microphone off')
-            if job.exception():
+            if job.returncode:
                 self.status.configure(text='Voice unavailable. See README for setup. Typing still works.')
-            elif mode == 'listen':
-                self.fill(job.result())
-                self.status.configure(text='Review and press Enter  •  Esc clears' if job.result()
-                                      else 'No speech heard. Try again.')
+            elif mode != 'speak':
+                self.fill(transcript)
+                self.status.configure(text='Review and press Enter  •  Esc clears' if transcript
+                                      else 'No command heard  •  Microphone off')
         poll()
 
-    def listen(self):
+    def listen(self, mode='listen'):
         if not self.busy:
             self.fill('')
-            self.audio('listen')
+            self.audio(mode)
 
     def submit(self):
         text = self.entry.get().strip()

@@ -1,6 +1,6 @@
 # ADI AI · Windows voice assistant
 
-A push-to-talk desktop prototype by Aditya Karande. Python handles commands locally. Windows System.Speech provides English dictation and spoken replies. No API key, Python packages or model downloads required. This release matches a fixed list of commands. It has no LLM or background wake word.
+Version 0.2 is a Windows desktop prototype by Aditya Karande. Python handles commands locally. Windows System.Speech provides English dictation and spoken replies. No API key, Python packages or model downloads required. This release matches a fixed list of commands. It uses speech recognition and fixed actions without an LLM.
 
 ## Start on Windows 10 or 11
 
@@ -16,6 +16,14 @@ A push-to-talk desktop prototype by Aditya Karande. Python handles commands loca
 | What time is it? / What day is it? | Read the local clock or date |
 | Open GitHub, Open Google, Open YouTube | Show the destination for confirmation |
 | Search for Python internships in Pune | Ask before sending a query to Google through your default browser |
+
+## Optional “Hey ADI” mode
+
+Select **Hey ADI (60s)** to enable the microphone for one request. Say **Hey ADI** by itself. Wait for the Windows chime, then say **Open Calculator**. Review the text and press Enter to run. If your Windows sound scheme is silent, use **Listen once** instead.
+
+The app starts with the microphone off. While armed, it listens locally for the phrase for about a minute, even when minimized. After a match it waits up to six seconds for speech to start. **Stop**, **Esc** or closing the window ends the session. The assistant never rearms itself. A voice match does not verify who spoke.
+
+To check this on Windows, try unrelated speech first, then the wake phrase and command. Check that nothing launches before Enter. Try Stop while waiting and confirm the microphone turns off. Test a second session to verify it can restart.
 
 ## Voice setup and checks
 
